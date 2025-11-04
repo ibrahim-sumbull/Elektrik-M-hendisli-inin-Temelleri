@@ -1,0 +1,51 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.signal import butter, filtfilt
+
+# -----------------------------
+# 1. Sensör verisi simülasyonu
+# -----------------------------
+t = np.linspace(0, 10, 500)  # 0-10 saniye arası 500 örnek
+true_signal = 25 + 2*np.sin(2*np.pi*0.5*t)  # 25°C ortalama, 0.5 Hz salınım
+
+# -----------------------------
+# 2. Gürültü ekleme (örnek: beyaz gürültü)
+# -----------------------------
+noise = np.random.normal(0, 0.8, t.shape)  # ortalama=0, sigma=0.8
+noisy_signal = true_signal + noise
+
+# -----------------------------
+# 3. Gürültü filtreleme (Moving Average)
+# -----------------------------
+def moving_average(data, window_size=5):
+    return np.convolve(data, np.ones(window_size)/window_size, mode='same')
+
+filtered_ma = moving_average(noisy_signal, window_size=10)
+
+# -----------------------------
+# 4. Butterworth Low-pass Filtre (Alternatif)
+# -----------------------------
+def butter_lowpass_filter(data, cutoff, fs, order=3):
+    nyq = 0.5 * fs
+    normal_cutoff = cutoff / nyq
+    b, a = butter(order, normal_cutoff, btype='low', analog=False)
+    return filtfilt(b, a, data)
+
+fs = 50  # örnekleme frekansı (50 Hz)
+cutoff = 1.0  # kesim frekansı (1 Hz)
+filtered_butter = butter_lowpass_filter(noisy_signal, cutoff, fs)
+
+# -----------------------------
+# 5. Grafik ile karşılaştırma
+# -----------------------------
+plt.figure(figsize=(10,6))
+plt.plot(t, true_signal, 'g-', label='Gerçek Sinyal')
+plt.plot(t, noisy_signal, 'r:', alpha=0.6, label='Gürültülü Sinyal')
+plt.plot(t, filtered_ma, 'b-', label='Filtreli (Moving Average)')
+plt.plot(t, filtered_butter, 'k--', label='Filtreli (Butterworth)')
+plt.xlabel('Zaman (s)')
+plt.ylabel('Sıcaklık (°C)')
+plt.title('Sensör Verisi Simülasyonu ve Gürültü Filtreleme')
+plt.legend()
+plt.grid(True)
+plt.show()
